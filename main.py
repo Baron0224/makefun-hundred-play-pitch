@@ -37,6 +37,7 @@ def main():
         with os.fdopen(fd, "w", encoding="utf-8") as out:
             out.write(text)
         os.replace(tmp, FILENAME)
+        os.chmod(FILENAME, 0o644)  # grader reads outputs as another user
     except BaseException:
         if os.path.exists(tmp):
             os.unlink(tmp)
