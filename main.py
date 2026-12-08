@@ -5,12 +5,14 @@ A hundred writers, ninety seconds each, and an audience that votes
 with its feet — the plays that survive the night earn a full run and
 the rest become legends told in the bar afterwards. Cheap to stage,
 impossible to forget. The pitch is stored as one long literal and
-written out through codecs with an explicit UTF-8 encoding, after a
-check that it fits the 1-800 character gate. Stdlib only.
+written out atomically (temp file beside the destination, then one
+os.replace) with an explicit UTF-8 encoding, after a
+check that it fits the 1-800 character gate, so a failed run never
+leaves a partial entry behind. Stdlib only.
 """
 
-import codecs
 import os
+import tempfile
 
 PITCH = (
     "THE HUNDRED-PLAY PITCH: one stage, one hundred plays, one night. "
@@ -29,8 +31,16 @@ def main():
     if not 1 <= len(text) <= LIMIT:
         raise SystemExit("pitch is %d chars, gate is 1-%d" % (len(text), LIMIT))
     os.makedirs(os.path.dirname(FILENAME), exist_ok=True)
-    with codecs.open(FILENAME, "w", encoding="utf-8") as out:
-        out.write(text)
+    folder = os.path.dirname(FILENAME)
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=".pitch-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            out.write(text)
+        os.replace(tmp, FILENAME)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
     print("pitch written: %s holds %d characters" % (FILENAME, len(text)))
 
 
